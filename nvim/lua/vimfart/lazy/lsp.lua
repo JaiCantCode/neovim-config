@@ -24,6 +24,7 @@ return {
         "hrsh7th/nvim-cmp",
         "L3MON4D3/LuaSnip",
         "saadparwaiz1/cmp_luasnip",
+        "rafamadriz/friendly-snippets", -- ready-made snippets (always_ff, case, module, UVM, ...)
         "j-hui/fidget.nvim",
     },
 
@@ -213,6 +214,10 @@ return {
         local luasnip = require("luasnip")
         local cmp_select = { behavior = cmp.SelectBehavior.Select }
 
+        -- Load friendly-snippets, and SystemVerilog keyword completion
+        require("luasnip.loaders.from_vscode").lazy_load()
+        cmp.register_source("sv_keywords", require("vimfart.sv_keywords").new())
+
         cmp.setup({
             snippet = {
                 expand = function(args)
@@ -230,6 +235,7 @@ return {
                         nvim_lsp = "[LSP]",
                         nvim_lsp_signature_help = "[Sig]",
                         luasnip = "[Snip]",
+                        sv_keywords = "[Key]",
                         buffer = "[Buf]",
                         path = "[Path]",
                     })[entry.source.name]
@@ -255,10 +261,39 @@ return {
                 { name = "nvim_lsp" },
                 { name = "nvim_lsp_signature_help" },
                 { name = "luasnip" },
+                { name = "sv_keywords" },
                 { name = "path" },
             }, {
                 { name = "buffer" },
             }),
+        })
+
+        -- Reopen the menu after deleting characters (nvim-cmp doesn't by default).
+        -- Only fires when the line got shorter, so it won't pop back up after
+        -- you accept a suggestion.
+        local line_len = {}
+        local cmp_group = vim.api.nvim_create_augroup("vimfart-cmp-backspace", { clear = true })
+        vim.api.nvim_create_autocmd("InsertEnter", {
+            group = cmp_group,
+            callback = function(ev)
+                line_len[ev.buf] = { vim.api.nvim_win_get_cursor(0)[1], #vim.api.nvim_get_current_line() }
+            end,
+        })
+        vim.api.nvim_create_autocmd("TextChangedI", {
+            group = cmp_group,
+            callback = function(ev)
+                local line = vim.api.nvim_get_current_line()
+                local row, col = unpack(vim.api.nvim_win_get_cursor(0))
+                local prev = line_len[ev.buf]
+                line_len[ev.buf] = { row, #line }
+                -- only when text was deleted on the same line
+                if not prev or prev[1] ~= row or #line >= prev[2] or cmp.visible() then
+                    return
+                end
+                if line:sub(1, col):match("[%w_$]$") then
+                    cmp.complete()
+                end
+            end,
         })
 
         ---------------------------------------------------------------------
