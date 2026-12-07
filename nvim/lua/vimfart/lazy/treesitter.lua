@@ -7,6 +7,7 @@ return {
             ensure_installed = {
                 "vimdoc", "javascript", "typescript", "c", "lua", "rust",
                 "jsdoc", "bash", "go",
+                "cpp", "verilog", "cmake", "make", "doxygen", -- "verilog" parser also handles SystemVerilog
             },
 
             -- Install parsers synchronously (only applied to `ensure_installed`)

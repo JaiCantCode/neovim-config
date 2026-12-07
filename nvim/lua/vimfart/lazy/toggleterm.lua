@@ -3,7 +3,7 @@ return {
   version = "*",
   config = function()
     require("toggleterm").setup({
-      size = 20,
+      size = 12,
       open_mapping = [[<c-\>]], -- Ctrl + \
       direction = "horizontal", -- or "float"
       shade_terminals = true,

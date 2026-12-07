@@ -15,6 +15,7 @@ return {
         ]]
 
         gradient_exponent = 0,
+        --[[
         particles_enabled = true,
         particle_spread = 1,
         particles_per_second = 100,
@@ -25,5 +26,6 @@ return {
         particle_random_velocity = 300,
         particle_damping = 0.1,
         particle_gravity = 50,
+        ]]
     },
 }

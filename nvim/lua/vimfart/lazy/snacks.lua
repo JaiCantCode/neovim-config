@@ -40,7 +40,18 @@ return {
         explorer = { enabled = true },
         indent = { enabled = true },
         input = { enabled = true },
-        picker = { enabled = true },
+        picker = { 
+            enabled = true,
+            sources = {
+               explorer = {
+                   layout = {
+                       layout = {
+                           width = 35,
+                       },
+                   },
+               },
+            },
+        },
         notifier = { enabled = true },
         quickfile = { enabled = true },
         scope = { enabled = true },
