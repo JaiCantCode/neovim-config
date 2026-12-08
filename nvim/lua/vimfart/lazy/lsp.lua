@@ -214,6 +214,37 @@ return {
         local luasnip = require("luasnip")
         local cmp_select = { behavior = cmp.SelectBehavior.Select }
 
+        -- Completion window colors: background a bit lighter than the editor,
+        -- border colored like Telescope's. Recomputed whenever the colorscheme
+        -- changes, so it works with every theme.
+        local CMP_TINT = 0.06 -- how much lighter (0 = same as editor, 0.15 = very noticeable)
+
+        local function tint(color, amount)
+            local r, g, b = math.floor(color / 65536) % 256, math.floor(color / 256) % 256, color % 256
+            local light = vim.o.background == "light"
+            local function shift(c)
+                -- lighten on dark themes, darken on light themes
+                return math.floor(light and c * (1 - amount) or c + (255 - c) * amount)
+            end
+            return shift(r) * 65536 + shift(g) * 256 + shift(b)
+        end
+
+        local function set_cmp_colors()
+            local get = function(name) return vim.api.nvim_get_hl(0, { name = name, link = false }) end
+            local normal = get("Normal")
+            local border = get("TelescopeBorder")
+            if not border.fg then border = get("FloatBorder") end
+            local bg = normal.bg and tint(normal.bg, CMP_TINT) or nil
+            vim.api.nvim_set_hl(0, "CmpWin", { fg = normal.fg, bg = bg })
+            vim.api.nvim_set_hl(0, "CmpWinBorder", { fg = border.fg, bg = normal.bg })
+        end
+        set_cmp_colors()
+        vim.api.nvim_create_autocmd("ColorScheme", {
+            group = vim.api.nvim_create_augroup("vimfart-cmp-colors", { clear = true }),
+            callback = set_cmp_colors,
+        })
+        local cmp_winhl = "Normal:CmpWin,FloatBorder:CmpWinBorder,CursorLine:PmenuSel,Search:None"
+
         -- Load friendly-snippets, and SystemVerilog keyword completion
         require("luasnip.loaders.from_vscode").lazy_load()
         cmp.register_source("sv_keywords", require("vimfart.sv_keywords").new())
@@ -225,8 +256,8 @@ return {
                 end,
             },
             window = {
-                completion = cmp.config.window.bordered(),
-                documentation = cmp.config.window.bordered(), -- docs popup next to the menu
+                completion = cmp.config.window.bordered({ border = "rounded", winhighlight = cmp_winhl }),
+                documentation = cmp.config.window.bordered({ border = "rounded", winhighlight = cmp_winhl }), -- docs popup next to the menu
             },
             formatting = {
                 fields = { "abbr", "kind", "menu" },
